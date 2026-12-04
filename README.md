@@ -25,7 +25,7 @@ cd L-STAR
 pip install -e .
 ```
 
-Set your API key before running LLM comparisons or annotation:
+Comparisons and domain annotation use OpenAI's `gpt-6.2-sol` by default through the Responses API. Set your OpenAI API key before running either stage:
 
 ```bash
 export OPENAI_API_KEY="your-api-key"
@@ -143,6 +143,8 @@ Pass these options to `l_star()`:
 | `model_name="your-model-name"` | Select the LLM (OpenAI models only). |
 | `api_key="your-api-key"` | Supply a key instead of using `OPENAI_API_KEY`. |
 | `force_rerun=True` | Recompute comparisons instead of using cached results. |
+
+Use a fresh `output_dir` to keep results from different LLMs available for comparison. When regenerating second-round reasoning, pass `model_name="gpt-6.2-sol"` to `run_second_round_reasoning()`.
 
 For annotation, `max_positive_markers` controls the marker list length and `marker_test_method` selects an alternative test, such as `"wilcoxon"`. Use `he_image_path` to supply an H&E reference and `include_visual_background=False` to omit visual context.
 

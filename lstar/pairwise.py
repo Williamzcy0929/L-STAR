@@ -9,6 +9,7 @@ import csv
 import logging
 from pathlib import Path
 from itertools import combinations
+from tempfile import TemporaryDirectory
 from typing import Tuple, Dict, Optional, List, Literal, Sequence, Union
 from collections import defaultdict
 import hashlib
@@ -27,6 +28,7 @@ from lstar.config import (
     DEFAULT_HE_BASENAME,
     DEFAULT_REPS,
     DEFAULT_TOP_K,
+    normalize_reasoning_effort,
 )
 from lstar.io_utils import append_jsonl
 
@@ -304,23 +306,28 @@ def ask_llm_with_retries(
     backoff_base: float = 1.5,
 ) -> str:
     """Call LLM API with retry logic."""
+    api_params = {
+        "model": model_name,
+        "input": messages_to_responses_input(messages),
+    }
+    if not model_name.startswith("gpt-6.2-"):
+        api_params["temperature"] = temperature
+    if reasoning_effort:
+        api_params["reasoning"] = {
+            "effort": normalize_reasoning_effort(model_name, reasoning_effort)
+        }
+
     last_err = None
     
     for attempt in range(1, max_retries + 1):
         try:
-            logger.debug(f"Calling {model_name} (attempt {attempt}) with temperature={temperature}, reasoning_effort={reasoning_effort}")
-            
-            input_messages = messages_to_responses_input(messages)
-            
-            api_params = {
-                "model": model_name,
-                "input": input_messages,
-                "temperature": temperature,
-            }
-            
-            if reasoning_effort:
-                api_params["reasoning"] = {"effort": reasoning_effort}
-            
+            logger.debug(
+                "Calling %s (attempt %d) with reasoning=%s, temperature=%s",
+                model_name,
+                attempt,
+                api_params.get("reasoning"),
+                api_params.get("temperature"),
+            )
             resp = client.responses.create(**api_params)
             out = resp.output_text if hasattr(resp, 'output_text') else ""
             
@@ -663,7 +670,9 @@ def run_pairwise_comparisons(
     force_rerun: bool = False,
     model_name: str = DEFAULT_MODEL_NAME,
     pairwise_temperature: float = DEFAULT_PAIRWISE_TEMPERATURE,
-    pairwise_reasoning_effort: Literal["minimal", "medium", "high"] = DEFAULT_PAIRWISE_REASONING_EFFORT,
+    pairwise_reasoning_effort: Literal[
+        "minimal", "low", "medium", "high"
+    ] = DEFAULT_PAIRWISE_REASONING_EFFORT,
     api_key: Optional[str] = None,
     api_base: Optional[str] = None,
     disable_cache: bool = False,
@@ -709,10 +718,10 @@ def run_pairwise_comparisons(
         LLM model name to use
     
     pairwise_temperature : float
-        Temperature for pairwise LLM calls
+        Temperature for models that support sampling controls.
     
-    pairwise_reasoning_effort : {"minimal", "medium", "high"}
-        Reasoning effort level for pairwise comparisons
+    pairwise_reasoning_effort : {"minimal", "low", "medium", "high"}
+        Reasoning effort level for pairwise comparisons. GPT-6.2 maps "minimal" to "low".
     
     api_key : str, optional
         OpenAI API key (or set OPENAI_API_KEY environment variable)
@@ -770,88 +779,86 @@ def run_pairwise_comparisons(
     
     # Run pairwise comparisons with caching
     pairwise_dir.mkdir(parents=True, exist_ok=True)
-    jsonl_files = []
-    
-    # In-memory cache to avoid repeated file I/O
-    # Always use in-memory cache for performance, even when file cache is enabled
-    in_memory_cache: Dict[str, dict] = {}
-    
-    # Overall progress bar for all repetitions
-    total_comparisons = reps * len(pairs)
-    overall_pbar = tqdm(
-        total=total_comparisons,
-        desc="Pairwise Comparisons",
-        unit="comparison",
-        position=0,
-        leave=True
-    )
-    
-    for rep in range(1, reps + 1):
-        logger.info(f"\n=== Repetition {rep}/{reps} ===")
-        
-        jsonl_path = pairwise_dir / f"pairwise_results_rep{rep:02d}.jsonl"
-        if force_rerun and jsonl_path.exists():
-            jsonl_path.unlink()
-        
-        # Progress bar for current repetition
-        rep_pbar = tqdm(
-            total=len(pairs),
-            desc=f"Round {rep}/{reps}",
-            unit="pair",
-            position=1,
-            leave=False
+    # Build each ranking from this run's JSONL files. Individual comparisons
+    # can still be resumed from the model-keyed cache.
+    with TemporaryDirectory(prefix=".pairwise-", dir=pairwise_dir) as tmp_dir:
+        staged_dir = Path(tmp_dir)
+        jsonl_files = []
+
+        # In-memory cache to avoid repeated file I/O
+        # Always use in-memory cache for performance, even when file cache is enabled
+        in_memory_cache: Dict[str, dict] = {}
+
+        # Overall progress bar for all repetitions
+        total_comparisons = reps * len(pairs)
+        overall_pbar = tqdm(
+            total=total_comparisons,
+            desc="Pairwise Comparisons",
+            unit="comparison",
+            position=0,
+            leave=True
         )
-        
-        for idx, (model1_id, model2_id) in enumerate(pairs, start=1):
-            # Generate cache path (only if not disabled)
-            cache_path = None
-            if not disable_cache:
-                cache_key = get_pairwise_cache_key(
-                    model1_id, model2_id, rep, simple_mode,
-                    model_name, pairwise_temperature, pairwise_reasoning_effort
-                )
-                cache_path = pairwise_dir / f"cache_{cache_key}.json"
-            
-            img1_url = model_urls[model1_id]
-            img2_url = model_urls[model2_id]
-            
-            try:
-                result = run_single_pairwise_comparison(
-                    client, he_url, model1_id, model2_id, img1_url, img2_url,
-                    rep, simple_mode, model_name, pairwise_temperature,
-                    pairwise_reasoning_effort, dataset_name, cache_path, force_rerun,
-                    disable_cache, in_memory_cache
-                )
-                
-                # Append to JSONL
+
+        for rep in range(1, reps + 1):
+            logger.info(f"\n=== Repetition {rep}/{reps} ===")
+
+            jsonl_path = staged_dir / f"pairwise_results_rep{rep:02d}.jsonl"
+
+            # Progress bar for current repetition
+            rep_pbar = tqdm(
+                total=len(pairs),
+                desc=f"Round {rep}/{reps}",
+                unit="pair",
+                position=1,
+                leave=False
+            )
+
+            for idx, (model1_id, model2_id) in enumerate(pairs, start=1):
+                # Generate cache path (only if not disabled)
+                cache_path = None
+                if not disable_cache:
+                    cache_key = get_pairwise_cache_key(
+                        model1_id, model2_id, rep, simple_mode,
+                        model_name, pairwise_temperature, pairwise_reasoning_effort
+                    )
+                    cache_path = pairwise_dir / f"cache_{cache_key}.json"
+
+                img1_url = model_urls[model1_id]
+                img2_url = model_urls[model2_id]
+
+                try:
+                    result = run_single_pairwise_comparison(
+                        client, he_url, model1_id, model2_id, img1_url, img2_url,
+                        rep, simple_mode, model_name, pairwise_temperature,
+                        pairwise_reasoning_effort, dataset_name, cache_path, force_rerun,
+                        disable_cache, in_memory_cache
+                    )
+
+                except Exception as e:
+                    logger.error(f"Error in pairwise comparison {model1_id} vs {model2_id}: {e}")
+                    result = {
+                        "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "model1_label": model1_id,
+                        "model2_label": model2_id,
+                        "gpt_choice": None,
+                        "gpt_output": f"[API ERROR] {e}",
+                        "repetition": rep,
+                    }
                 append_jsonl(jsonl_path, result)
-                
-                # Update progress bars
                 rep_pbar.set_postfix({"current": f"{model1_id} vs {model2_id}"})
                 rep_pbar.update(1)
                 overall_pbar.update(1)
-                
-            except Exception as e:
-                logger.error(f"Error in pairwise comparison {model1_id} vs {model2_id}: {e}")
-                err_row = {
-                    "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
-                    "model1_label": model1_id,
-                    "model2_label": model2_id,
-                    "gpt_choice": None,
-                    "gpt_output": f"[API ERROR] {e}",
-                    "repetition": rep,
-                }
-                append_jsonl(jsonl_path, err_row)
-                rep_pbar.update(1)
-                overall_pbar.update(1)
-        
-        rep_pbar.close()
-        jsonl_files.append(jsonl_path)
-        logger.info(f"Completed repetition {rep}, saved to: {jsonl_path}")
-    
-    overall_pbar.close()
-    
-    # Compute winning rates
-    ranking_df = compute_winning_rates(jsonl_files, ranking_csv_path)
-    
+
+            rep_pbar.close()
+            jsonl_files.append(jsonl_path)
+            logger.info("Completed repetition %d/%d", rep, reps)
+
+        overall_pbar.close()
+
+        staged_ranking = staged_dir / RANKING_CSV_NAME
+        ranking_df = compute_winning_rates(jsonl_files, staged_ranking)
+        for result_file in jsonl_files:
+            result_file.replace(pairwise_dir / result_file.name)
+        staged_ranking.replace(ranking_csv_path)
+
     return ranking_df, pairwise_dir, ranking_csv_path

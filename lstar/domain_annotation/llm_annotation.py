@@ -5,8 +5,10 @@ from __future__ import annotations
 import os
 from typing import Any, Mapping, Optional, Sequence
 
+from lstar.config import DEFAULT_MODEL_NAME, normalize_reasoning_effort
 
-DEFAULT_ANNOTATION_MODEL = "gpt-5-2025-08-07"
+
+DEFAULT_ANNOTATION_MODEL = DEFAULT_MODEL_NAME
 DEFAULT_ANNOTATION_REASONING_EFFORT = "high"
 SUPPORTED_REASONING_EFFORTS = frozenset({"minimal", "low", "medium", "high"})
 
@@ -128,7 +130,7 @@ def call_model(
                 "schema": _prepare_responses_api_schema(schema),
             }
         },
-        reasoning={"effort": reasoning_effort},
+        reasoning={"effort": normalize_reasoning_effort(model_name, reasoning_effort)},
         store=False,
     )
     return _extract_output_text(response)

@@ -249,30 +249,31 @@ These arguments are passed through to underlying functions:
 - **Default**: OpenAI's default base URL
 - **Example**: `"https://api.openai.com/v1"`
 
-#### `model_name` (optional, default: `"gpt-5.1-2025-11-13"`)
+#### `model_name` (optional, default: `"gpt-6.2-sol"`)
 - **Type**: `str`
 - **Description**: LLM model name to use for pairwise comparisons
-- **Example**: `"gpt-5.1-2025-11-13"` (default)
+- **Example**: `"gpt-6.2-sol"` (default)
 
 #### `pairwise_temperature` (optional, default: `1.0`)
 - **Type**: `float`
-- **Description**: Temperature for pairwise comparison LLM calls
+- **Description**: Temperature for models with sampling controls. GPT-6.2 uses the API's sampling settings.
 - **Range**: Typically 0.0-2.0
 - **Example**: `1.0` (default), `0.7` (more deterministic)
 
 #### `pairwise_reasoning_effort` (optional, default: `"medium"`)
-- **Type**: `Literal["minimal", "medium", "high"]`
+- **Type**: `Literal["minimal", "low", "medium", "high"]`
 - **Description**: Reasoning effort level for pairwise comparisons
+- **GPT-6.2**: `"minimal"` maps to `"low"`.
 - **Example**: `"medium"` (default), `"high"` (more thorough)
 
 #### `second_round_temperature` (optional, default: `1.0`)
 - **Type**: `float`
-- **Description**: Temperature for second-round reasoning LLM calls (used by `second_round.py` module)
+- **Description**: Temperature for second-round calls to models with sampling controls. GPT-6.2 uses the API's sampling settings.
 - **Note**: This parameter is used by the separate `run_second_round_reasoning()` function, not by `run_pairwise_comparisons()`
 - **Example**: `1.0` (default)
 
 #### `second_round_reasoning_effort` (optional, default: `"high"`)
-- **Type**: `Literal["minimal", "medium", "high"]`
+- **Type**: `Literal["minimal", "low", "medium", "high"]`
 - **Description**: Reasoning effort level for second-round reasoning (used by `second_round.py` module)
 - **Note**: This parameter is used by the separate `run_second_round_reasoning()` function, not by `run_pairwise_comparisons()`
 - **Example**: `"high"` (default, more careful analysis)
@@ -336,9 +337,9 @@ def run_pairwise_comparisons(
     simple_mode: bool = True,
     output_dir: Union[str, Path] = "lstar_output",
     force_rerun: bool = False,
-    model_name: str = "gpt-5.1-2025-11-13",
+    model_name: str = "gpt-6.2-sol",
     pairwise_temperature: float = 1.0,
-    pairwise_reasoning_effort: Literal["minimal", "medium", "high"] = "medium",
+    pairwise_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "medium",
     api_key: Optional[str] = None,
     api_base: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, Path, Path]
@@ -405,14 +406,15 @@ def run_second_round_reasoning(
 #### `model_name` (required)
 - **Type**: `str`
 - **Description**: LLM model name to use
+- **Example**: `"gpt-6.2-sol"`
 
 #### `second_round_temperature` (required)
 - **Type**: `float`
-- **Description**: Temperature for second-round LLM calls
+- **Description**: Temperature for models with sampling controls. GPT-6.2 uses the API's sampling settings.
 
 #### `second_round_reasoning_effort` (required)
 - **Type**: `str`
-- **Description**: Reasoning effort level ("minimal", "medium", or "high")
+- **Description**: Reasoning effort level ("minimal", "low", "medium", or "high"). GPT-6.2 maps "minimal" to "low".
 
 #### `api_key` (optional)
 - **Type**: `str` or `None`
@@ -637,7 +639,7 @@ final_model_ids = run_second_round_reasoning(
     ranking_csv_path=ranking_csv,
     he_basename="he.png",
     top_k=5,
-    model_name="gpt-5.1-2025-11-13",
+    model_name="gpt-6.2-sol",
     second_round_temperature=1.0,
     second_round_reasoning_effort="high",
     api_key="your-api-key",
@@ -711,8 +713,7 @@ df = lstar.l_star(
     # fixed_k=None,  # Not needed for auto mode
     
     # LLM settings
-    model_name="gpt-5.1-2025-11-13",
-    pairwise_temperature=1.0,
+    model_name="gpt-6.2-sol",
     pairwise_reasoning_effort="medium",
     
     # Other

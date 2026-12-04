@@ -346,8 +346,7 @@ def run_second_round_reasoning(
     
     client = OpenAI(api_key=api_key, base_url=api_base) if api_base else OpenAI(api_key=api_key)
     
-    logger.info("Calling LLM for second-round reasoning...")
-    logger.info(f"Hyperparameters: temperature={second_round_temperature}, reasoning_effort={second_round_reasoning_effort}")
+    logger.info("Calling %s for second-round reasoning", model_name)
     
     # Progress indicator for LLM call
     with tqdm(total=1, desc="Second-round reasoning", unit="call") as pbar:

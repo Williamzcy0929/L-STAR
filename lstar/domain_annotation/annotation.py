@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
+from lstar.config import normalize_reasoning_effort
+
 if __package__:
     from .global_annotation import (
         GLOBAL_ANNOTATION_RULES_VERSION,
@@ -1077,6 +1079,7 @@ def annotate_domain(
     )
 
     active_model = model_name or DEFAULT_ANNOTATION_MODEL
+    reasoning_effort = normalize_reasoning_effort(active_model, reasoning_effort)
     active_client = create_openai_client(api_key, api_base)
     explicit_resource_paths = (
         [resolution_resource_paths]

@@ -302,7 +302,7 @@ def run_allwise_comparisons(
     model_name: str = DEFAULT_MODEL_NAME,
     pairwise_temperature: float = DEFAULT_PAIRWISE_TEMPERATURE,
     pairwise_reasoning_effort: Literal[
-        "minimal", "medium", "high"
+        "minimal", "low", "medium", "high"
     ] = DEFAULT_PAIRWISE_REASONING_EFFORT,
     api_key: Optional[str] = None,
     api_base: Optional[str] = None,

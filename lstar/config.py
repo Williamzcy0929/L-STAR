@@ -1,7 +1,7 @@
 """Default configuration and constants for L-STAR."""
 
 # Default LLM model
-DEFAULT_MODEL_NAME = "gpt-5-2025-08-07"
+DEFAULT_MODEL_NAME = "gpt-6.2-sol"
 
 # Default hyperparameters for pairwise comparisons
 DEFAULT_PAIRWISE_TEMPERATURE = 1.0
@@ -25,3 +25,10 @@ DEFAULT_HE_BASENAME = "he.png"
 DEFAULT_REPS = 5
 DEFAULT_TOP_K = 5
 DEFAULT_K_RANGE = range(2, 30)
+
+
+def normalize_reasoning_effort(model_name: str, effort: str) -> str:
+    """Translate legacy effort settings for GPT-6.2."""
+    if model_name.startswith("gpt-6.2-") and effort in ("none", "minimal"):
+        return "low"
+    return effort

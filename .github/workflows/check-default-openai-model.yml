@@ -40,14 +40,26 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
+          # Exit codes from the checker:
+          #   0 = default is current
+          #   1 = newer Sol mainline detected (still emits JSON; open an issue below)
+          #   2 = configuration / fetch failure (fail the job; do not open an issue)
           set +e
           python scripts/check_default_openai_model.py --include-docs --json > check-result.json
           status=$?
           set -e
-          cat check-result.json
           if [ "${status}" -eq 2 ]; then
+            echo "Checker failed with a configuration or fetch error (exit 2)."
+            if [ -s check-result.json ]; then
+              cat check-result.json
+            fi
             exit 2
           fi
+          if [ "${status}" -ne 0 ] && [ "${status}" -ne 1 ]; then
+            echo "Checker returned unexpected exit code ${status}."
+            exit "${status}"
+          fi
+          cat check-result.json
           python <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from pathlib import Path

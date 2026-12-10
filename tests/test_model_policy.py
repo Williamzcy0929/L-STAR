@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+
+def _env_without_openai_key() -> dict:
+    env = dict(os.environ)
+    env["OPENAI_API_KEY"] = ""
+    return env
 
 from lstar.config import (
     DEFAULT_MODEL_NAME,
@@ -139,9 +146,69 @@ def test_check_script_with_fixture(tmp_path):
         capture_output=True,
         text=True,
         cwd=str(REPO_ROOT),
+        env=_env_without_openai_key(),
     )
     assert completed.returncode == 1
     payload = json.loads(completed.stdout)
     assert payload["preferred_mainline"] == "gpt-6.3-sol"
     assert payload["update_available"] is True
     assert payload["current_default"] == DEFAULT_MODEL_NAME
+
+
+def test_check_script_missing_api_key_exits_2():
+    completed = subprocess.run(
+        [sys.executable, str(CHECK_SCRIPT), "--json"],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=str(REPO_ROOT),
+        env=_env_without_openai_key(),
+    )
+    assert completed.returncode == 2
+    assert "OPENAI_API_KEY" in completed.stderr
+
+
+def test_check_script_empty_fixture_exits_2(tmp_path):
+    fixture = tmp_path / "empty.json"
+    fixture.write_text("[]", encoding="utf-8")
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(CHECK_SCRIPT),
+            "--fixture",
+            str(fixture),
+            "--json",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=str(REPO_ROOT),
+        env=_env_without_openai_key(),
+    )
+    assert completed.returncode == 2
+    assert "No model ids collected" in completed.stderr
+
+
+def test_check_script_up_to_date_exits_0(tmp_path):
+    fixture = tmp_path / "models.json"
+    fixture.write_text(
+        json.dumps(["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6.2-astra"]),
+        encoding="utf-8",
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(CHECK_SCRIPT),
+            "--fixture",
+            str(fixture),
+            "--json",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=str(REPO_ROOT),
+        env=_env_without_openai_key(),
+    )
+    assert completed.returncode == 0
+    payload = json.loads(completed.stdout)
+    assert payload["update_available"] is False

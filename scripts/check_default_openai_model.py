@@ -172,6 +172,10 @@ def load_fixture(path: Path) -> List[str]:
     raise ValueError(f"Unsupported fixture format in {path}")
 
 
+class CatalogConfigError(ValueError):
+    """Raised for configuration problems that should exit with code 2."""
+
+
 def collect_model_ids(args: argparse.Namespace) -> List[str]:
     groups: List[Sequence[str]] = []
     if args.fixture:
@@ -186,15 +190,16 @@ def collect_model_ids(args: argparse.Namespace) -> List[str]:
         if args.api_key:
             groups.append(fetch_model_ids_from_api(args.api_key))
         elif not groups:
-            raise SystemExit(
-                "OPENAI_API_KEY is required unless --fixture/--model-id/" "--docs-only is provided."
+            raise CatalogConfigError(
+                "OPENAI_API_KEY is required unless --fixture/--model-id/"
+                "--docs-only is provided."
             )
         if args.include_docs:
             groups.append(fetch_model_ids_from_docs())
 
     model_ids = merge_model_ids(*groups)
     if not model_ids:
-        raise SystemExit("No model ids collected.")
+        raise CatalogConfigError("No model ids collected.")
     return model_ids
 
 

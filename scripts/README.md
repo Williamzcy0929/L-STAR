@@ -6,13 +6,13 @@ plus maintenance utilities. In packaged installs, L-STAR uses bundled R scripts 
 
 ## Default OpenAI model check
 
-`check_default_openai_model.py` compares `lstar.config.DEFAULT_MODEL_NAME` to the newest
-OpenAI Sol-tier mainline (go-to) model. See `MAINTENANCE.md` for the upgrade process and
-GitHub Actions setup.
+`check_default_openai_model.py` is an optional helper that compares
+`lstar.config.DEFAULT_MODEL_NAME` to the newest OpenAI Sol-tier mainline (go-to)
+model. Ongoing monitoring is agent-owned; this script is not scheduled in GitHub
+Actions. See `MAINTENANCE.md`.
 
 ```bash
-export OPENAI_API_KEY="your-api-key"
-python scripts/check_default_openai_model.py --include-docs
+python scripts/check_default_openai_model.py --docs-only
 ```
 
 ## Runtime R Components (when `use_palo=True`)

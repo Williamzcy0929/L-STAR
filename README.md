@@ -192,10 +192,6 @@ For separate assignment CSVs, set `use_separate_csvs=True` and provide `assignme
 
 Use `help(lstar.l_star)` or `help(lstar.annotate_domain)` for the complete parameter reference.
 
-## Maintaining the Default OpenAI Model
-
-The package default is the OpenAI **Sol** mainline (go-to) model, defined once as `lstar.config.DEFAULT_MODEL_NAME`. Monitoring for newer Sol releases is agent-owned; upgrades land as small config-only pull requests. See `MAINTENANCE.md`.
-
 ## Citation
 
 If you use L-STAR in your research, please cite:

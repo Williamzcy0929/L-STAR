@@ -192,15 +192,15 @@ For separate assignment CSVs, set `use_separate_csvs=True` and provide `assignme
 
 Use `help(lstar.l_star)` or `help(lstar.annotate_domain)` for the complete parameter reference.
 
-## Maintaining the default OpenAI model
+## Maintaining the Default OpenAI Model
 
-L-STAR tracks OpenAI's **Sol mainline** model (everyday / go-to), not Astra (flagship) or Luna/Terra specialty tiers. To bump the default after a new Sol release, edit `DEFAULT_MODEL_NAME` in `lstar/config.py` only, then follow `MAINTENANCE.md`.
+L-STAR tracks the **Sol**-series model update from OpenAI and keeps updating as the default model. To bump the default after a new Sol release, edit `DEFAULT_MODEL_NAME` in `lstar/config.py` only, then follow `MAINTENANCE.md`.
 
 ```bash
 python scripts/check_default_openai_model.py --include-docs
 ```
 
-A weekly GitHub Action runs the same check and opens an issue when a newer Sol model appears. Repository maintainers must configure the `OPENAI_API_KEY` Actions secret.
+A weekly GitHub Action runs the same check and opens an issue when a newer Sol model appears.
 
 ## Citation
 

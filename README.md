@@ -25,7 +25,7 @@ cd L-STAR
 pip install -e .
 ```
 
-Comparisons and domain annotation use OpenAI's `gpt-6.2-sol` by default through the Responses API. Set your OpenAI API key before running either stage:
+Comparisons and domain annotation use OpenAI's Sol-tier mainline (go-to) model by default through the Responses API. The current default is defined once in `lstar.config.DEFAULT_MODEL_NAME` (presently `gpt-6.2-sol`). Set your OpenAI API key before running either stage:
 
 ```bash
 export OPENAI_API_KEY="your-api-key"
@@ -144,7 +144,7 @@ Pass these options to `l_star()`:
 | `api_key="your-api-key"` | Supply a key instead of using `OPENAI_API_KEY`. |
 | `force_rerun=True` | Recompute comparisons instead of using cached results. |
 
-Use a fresh `output_dir` to keep results from different LLMs available for comparison. When regenerating second-round reasoning, pass `model_name="gpt-6.2-sol"` to `run_second_round_reasoning()`.
+Use a fresh `output_dir` to keep results from different LLMs available for comparison. When regenerating second-round reasoning, pass the same default via `model_name=lstar.config.DEFAULT_MODEL_NAME` (or the current Sol id string) to `run_second_round_reasoning()`.
 
 For annotation, `max_positive_markers` controls the marker list length and `marker_test_method` selects an alternative test, such as `"wilcoxon"`. Use `he_image_path` to supply an H&E reference and `include_visual_background=False` to omit visual context.
 
@@ -191,6 +191,16 @@ Unlike `l_star()`, `run_consensus_clustering()` defaults to manual model selecti
 For separate assignment CSVs, set `use_separate_csvs=True` and provide `assignments_dir` or `assignment_csv_list`. Each file should contain an observation ID column and a clustering column.
 
 Use `help(lstar.l_star)` or `help(lstar.annotate_domain)` for the complete parameter reference.
+
+## Maintaining the default OpenAI model
+
+L-STAR tracks OpenAI's **Sol mainline** model (everyday / go-to), not Astra (flagship) or Luna/Terra specialty tiers. To bump the default after a new Sol release, edit `DEFAULT_MODEL_NAME` in `lstar/config.py` only, then follow `MAINTENANCE.md`.
+
+```bash
+python scripts/check_default_openai_model.py --include-docs
+```
+
+A weekly GitHub Action runs the same check and opens an issue when a newer Sol model appears. Repository maintainers must configure the `OPENAI_API_KEY` Actions secret.
 
 ## Citation
 

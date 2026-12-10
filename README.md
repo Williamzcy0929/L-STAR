@@ -194,13 +194,7 @@ Use `help(lstar.l_star)` or `help(lstar.annotate_domain)` for the complete param
 
 ## Maintaining the Default OpenAI Model
 
-L-STAR tracks the **Sol**-series model update from OpenAI and keeps updating as the default model. To bump the default after a new Sol release, edit `DEFAULT_MODEL_NAME` in `lstar/config.py` only, then follow `MAINTENANCE.md`.
-
-```bash
-python scripts/check_default_openai_model.py --include-docs
-```
-
-A weekly GitHub Action runs the same check and opens an issue when a newer Sol model appears.
+The package default is the OpenAI **Sol** mainline (go-to) model, defined once as `lstar.config.DEFAULT_MODEL_NAME`. Monitoring for newer Sol releases is agent-owned; upgrades land as small config-only pull requests. See `MAINTENANCE.md`.
 
 ## Citation
 

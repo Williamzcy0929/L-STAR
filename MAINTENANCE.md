@@ -15,9 +15,17 @@ DEFAULT_MODEL_NAME = "gpt-6.2-sol"
 
 Runtime code imports `DEFAULT_MODEL_NAME` (annotation uses `DEFAULT_ANNOTATION_MODEL`, which aliases the same constant). Documentation examples may show the literal id for copy-paste, but upgrades start in `lstar/config.py`.
 
+### Who monitors new Sol releases
+
+Monitoring is **agent-owned**, not a repository GitHub Action:
+
+- A project agent periodically checks OpenAI's official models docs / Models API for a newer Sol mainline id.
+- When an update is needed, the agent opens a **config-only** pull request that updates `DEFAULT_MODEL_NAME` (and any docs that hard-code the same literal).
+- Maintainers review and merge that small PR. No Actions secret and no in-repo cron job are required for model monitoring.
+
 ### Mainline selection rules
 
-Implemented in `lstar/model_policy.py` and enforced by `scripts/check_default_openai_model.py`:
+Implemented in `lstar/model_policy.py` (also usable via `scripts/check_default_openai_model.py`):
 
 1. Candidate ids must match `gpt-<major>[.<minor>]-sol` or a dated snapshot `gpt-<major>[.<minor>]-sol-YYYY-MM-DD`.
 2. Reject ids containing specialty tokens such as `astra`, `terra`, `luna`, `mini`, `nano`, `preview`, `pro`, `cyber`, `image`, `realtime`, `audio`, `oss`, `moderation`, `embedding`.
@@ -30,44 +38,31 @@ Official positioning references:
 - [GPT-6.2 Sol](https://platform.openai.com/docs/models/gpt-6.2-sol)
 - [Introducing GPT-6.2 Astra and Sol](https://openai.com/index/introducing-gpt-6-2-astra-sol/)
 
-### Upgrade checklist
+### Config-only upgrade checklist
 
 1. Confirm the new Sol model id from OpenAI's models page or Models API.
 2. Set `DEFAULT_MODEL_NAME` in `lstar/config.py`.
-3. Review Responses API differences (reasoning effort values, temperature support) via helpers in `lstar/config.py`.
-4. Update README / ARGUMENTS examples if they show a literal model id.
-5. Run:
+3. If README / ARGUMENTS show a literal model id for copy-paste, refresh those strings to match.
+4. Optionally run:
 
    ```bash
-   export PATH="$HOME/.local/bin:$PATH"
    pytest
-   python scripts/check_default_openai_model.py
+   python scripts/check_default_openai_model.py --docs-only
    ```
 
-6. Open a PR that cites the official model page.
+5. Open a small PR that cites the official model page.
 
-### Local check script
+### Optional local check script
+
+The script is a helper for agents or local verification. It is **not** wired to GitHub Actions.
 
 ```bash
-# Uses OPENAI_API_KEY and optionally merges the official models markdown page.
-python scripts/check_default_openai_model.py --include-docs
+# Official docs markdown (no API key required)
+python scripts/check_default_openai_model.py --docs-only
 
-# Offline / CI unit style:
-python scripts/check_default_openai_model.py --fixture path/to/models.json --json
+# Models API (optional)
+export OPENAI_API_KEY="your-api-key"
+python scripts/check_default_openai_model.py --include-docs
 ```
 
 Exit code `1` means a newer Sol mainline was detected. Exit code `2` means configuration or network failure.
-
-### Weekly GitHub Action
-
-Workflow: `.github/workflows/check-default-openai-model.yml`
-
-- Runs every Monday at 14:00 UTC and on `workflow_dispatch`.
-- Reads `OPENAI_API_KEY` from repository Actions secrets (never commit the key).
-- When a newer Sol mainline exists, opens or comments on a maintenance issue.
-
-Required repository setup:
-
-1. GitHub → Settings → Secrets and variables → Actions.
-2. Create secret `OPENAI_API_KEY` with a key that can call `GET /v1/models`.
-3. Ensure the workflow can create issues (`issues: write` is declared in the workflow). If your org blocks label creation, create a `maintenance` label or remove the `--label` flag.

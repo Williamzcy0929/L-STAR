@@ -249,26 +249,26 @@ These arguments are passed through to underlying functions:
 - **Default**: OpenAI's default base URL
 - **Example**: `"https://api.openai.com/v1"`
 
-#### `model_name` (optional, default: `"gpt-6.2-sol"`)
+#### `model_name` (optional, default: `lstar.config.DEFAULT_MODEL_NAME`)
 - **Type**: `str`
-- **Description**: LLM model name to use for pairwise comparisons
-- **Example**: `"gpt-6.2-sol"` (default)
+- **Description**: LLM model name to use for pairwise comparisons. The package default is the OpenAI Sol-tier mainline (go-to) model defined in `lstar/config.py`.
+- **Example**: `"gpt-6.2-sol"` (current `DEFAULT_MODEL_NAME`)
 
 #### `pairwise_temperature` (optional, default: `1.0`)
 - **Type**: `float`
-- **Description**: Temperature for models with sampling controls. GPT-6.2 uses the API's sampling settings.
+- **Description**: Temperature for models with sampling controls. GPT-6 Sol/Astra omit temperature and use the API's reasoning controls instead.
 - **Range**: Typically 0.0-2.0
 - **Example**: `1.0` (default), `0.7` (more deterministic)
 
 #### `pairwise_reasoning_effort` (optional, default: `"medium"`)
 - **Type**: `Literal["minimal", "low", "medium", "high"]`
 - **Description**: Reasoning effort level for pairwise comparisons
-- **GPT-6.2**: `"minimal"` maps to `"low"`.
+- **GPT-6 Sol/Astra**: `"minimal"` and `"none"` map to `"low"`.
 - **Example**: `"medium"` (default), `"high"` (more thorough)
 
 #### `second_round_temperature` (optional, default: `1.0`)
 - **Type**: `float`
-- **Description**: Temperature for second-round calls to models with sampling controls. GPT-6.2 uses the API's sampling settings.
+- **Description**: Temperature for second-round calls to models with sampling controls. GPT-6 Sol/Astra omit temperature and use the API's reasoning controls instead.
 - **Note**: This parameter is used by the separate `run_second_round_reasoning()` function, not by `run_pairwise_comparisons()`
 - **Example**: `1.0` (default)
 
@@ -337,7 +337,7 @@ def run_pairwise_comparisons(
     simple_mode: bool = True,
     output_dir: Union[str, Path] = "lstar_output",
     force_rerun: bool = False,
-    model_name: str = "gpt-6.2-sol",
+    model_name: str = DEFAULT_MODEL_NAME,  # lstar.config; currently "gpt-6.2-sol"
     pairwise_temperature: float = 1.0,
     pairwise_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "medium",
     api_key: Optional[str] = None,
@@ -406,15 +406,15 @@ def run_second_round_reasoning(
 #### `model_name` (required)
 - **Type**: `str`
 - **Description**: LLM model name to use
-- **Example**: `"gpt-6.2-sol"`
+- **Example**: `"gpt-6.2-sol"` (current `DEFAULT_MODEL_NAME`)
 
 #### `second_round_temperature` (required)
 - **Type**: `float`
-- **Description**: Temperature for models with sampling controls. GPT-6.2 uses the API's sampling settings.
+- **Description**: Temperature for models with sampling controls. GPT-6 Sol/Astra omit temperature and use the API's reasoning controls instead.
 
 #### `second_round_reasoning_effort` (required)
 - **Type**: `str`
-- **Description**: Reasoning effort level ("minimal", "low", "medium", or "high"). GPT-6.2 maps "minimal" to "low".
+- **Description**: Reasoning effort level ("minimal", "low", "medium", or "high"). GPT-6 Sol/Astra map "minimal"/"none" to "low".
 
 #### `api_key` (optional)
 - **Type**: `str` or `None`
@@ -639,7 +639,7 @@ final_model_ids = run_second_round_reasoning(
     ranking_csv_path=ranking_csv,
     he_basename="he.png",
     top_k=5,
-    model_name="gpt-6.2-sol",
+    model_name=DEFAULT_MODEL_NAME,  # from lstar.config
     second_round_temperature=1.0,
     second_round_reasoning_effort="high",
     api_key="your-api-key",
@@ -713,7 +713,7 @@ df = lstar.l_star(
     # fixed_k=None,  # Not needed for auto mode
     
     # LLM settings
-    model_name="gpt-6.2-sol",
+    model_name=DEFAULT_MODEL_NAME,  # from lstar.config
     pairwise_reasoning_effort="medium",
     
     # Other

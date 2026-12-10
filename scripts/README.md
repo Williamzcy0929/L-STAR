@@ -1,7 +1,19 @@
-# L-STAR R Dependencies
+# L-STAR Scripts
 
-This directory contains helper scripts for installing and testing Palo in source checkouts.
-In packaged installs, L-STAR uses bundled R scripts from `lstar/resources/`.
+This directory contains helper scripts for installing and testing Palo in source checkouts,
+plus maintenance utilities. In packaged installs, L-STAR uses bundled R scripts from
+`lstar/resources/`.
+
+## Default OpenAI model check
+
+`check_default_openai_model.py` compares `lstar.config.DEFAULT_MODEL_NAME` to the newest
+OpenAI Sol-tier mainline (go-to) model. See `MAINTENANCE.md` for the upgrade process and
+GitHub Actions setup.
+
+```bash
+export OPENAI_API_KEY="your-api-key"
+python scripts/check_default_openai_model.py --include-docs
+```
 
 ## Runtime R Components (when `use_palo=True`)
 

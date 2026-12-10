@@ -65,6 +65,5 @@ dist/
 **/annotation_artifacts/
 *.jsonl
 
-# Not published: local test suite and example datasets/drivers
-/tests/
+# Not published: example datasets/drivers
 /example/

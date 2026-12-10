@@ -28,6 +28,7 @@ from lstar.config import (
     DEFAULT_HE_BASENAME,
     DEFAULT_REPS,
     DEFAULT_TOP_K,
+    model_supports_temperature,
     normalize_reasoning_effort,
 )
 from lstar.io_utils import append_jsonl
@@ -310,7 +311,7 @@ def ask_llm_with_retries(
         "model": model_name,
         "input": messages_to_responses_input(messages),
     }
-    if not model_name.startswith("gpt-6.2-"):
+    if model_supports_temperature(model_name):
         api_params["temperature"] = temperature
     if reasoning_effort:
         api_params["reasoning"] = {
@@ -721,7 +722,7 @@ def run_pairwise_comparisons(
         Temperature for models that support sampling controls.
     
     pairwise_reasoning_effort : {"minimal", "low", "medium", "high"}
-        Reasoning effort level for pairwise comparisons. GPT-6.2 maps "minimal" to "low".
+        Reasoning effort level for pairwise comparisons. GPT-6 Sol/Astra map "minimal" to "low".
     
     api_key : str, optional
         OpenAI API key (or set OPENAI_API_KEY environment variable)
